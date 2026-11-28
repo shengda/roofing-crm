@@ -207,6 +207,30 @@ export class CrmStack extends Stack {
         evaluationPeriods: 1,
         treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
       }),
+      // The agent catches its failures and answers 502/503/504, so Lambda Errors never sees them.
+      new cloudwatch.Alarm(this, "Agent5xxAlarm", {
+        alarmDescription: "The CRM agent answered 5xx (model, Oracle MCP or timeout failures).",
+        metric: new cloudwatch.MathExpression({
+          expression: "FILL(s502, 0) + FILL(s503, 0) + FILL(s504, 0)",
+          usingMetrics: Object.fromEntries(
+            [502, 503, 504].map((code) => [
+              `s${code}`,
+              new cloudwatch.Metric({
+                namespace: METRICS_NAMESPACE,
+                metricName: `AgentStatus${code}`,
+                dimensionsMap: { service: "roofing-crm-agent" },
+                statistic: "Sum",
+              }),
+            ]),
+          ),
+          period: Duration.minutes(5),
+          label: "Agent 5xx answers",
+        }),
+        threshold: 3,
+        comparisonOperator: cloudwatch.ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
+        evaluationPeriods: 1,
+        treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
+      }),
       new cloudwatch.Alarm(this, "AgentBudgetAlarm", {
         alarmDescription: `The CRM agent used 80% of its daily token budget (${props.agentDailyTokens}).`,
         metric: new cloudwatch.Metric({
@@ -222,7 +246,11 @@ export class CrmStack extends Stack {
         treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
       }),
     ];
-    for (const a of alarms) a.addAlarmAction(notify);
+    // Notify on alarm and again when it clears, so an email thread shows the incident closed.
+    for (const a of alarms) {
+      a.addAlarmAction(notify);
+      a.addOkAction(notify);
+    }
 
     const subscribers = props.alarmEmail
       ? [{ subscriptionType: "EMAIL", address: props.alarmEmail }]

@@ -1,4 +1,5 @@
 import {
+  YOUNG_ROOF_YEARS,
   type LatLon,
   type LeadCandidate,
   type LeadSignals,
@@ -33,8 +34,6 @@ const OpenPermits = z.object({ total: z.number(), rows: z.array(PermitLead), unc
 
 /** Rows per query: the Oracle caps a query at 5,000; a 25-mile radius stays far below that for open permits. */
 const ROW_LIMIT = 2000;
-/** Roofs younger than this rank last in the permit-only list. */
-export const YOUNG_ROOF_YEARS = 10;
 
 export interface OracleData {
   readonly manifestCid: string;

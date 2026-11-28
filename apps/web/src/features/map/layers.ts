@@ -15,8 +15,14 @@ export interface CandidateProps {
   selected: boolean;
 }
 
+/** The candidate's permits that are still open (a status filter can bring in completed ones). */
+export const openPermitsOf = (c: LeadCandidate) => c.openRoofPermits.filter((p) => p.status === "open");
+
+/** Longest open time among the candidate's still-open permits. */
 export function maxOpenDays(c: LeadCandidate): number | null {
-  const d = c.openRoofPermits.map((p) => p.openDays).filter((x): x is number => x !== null);
+  const d = openPermitsOf(c)
+    .map((p) => p.openDays)
+    .filter((x): x is number => x !== null);
   return d.length ? Math.max(...d) : null;
 }
 

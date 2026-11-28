@@ -1,4 +1,5 @@
 import { createMCPClient } from "@ai-sdk/mcp";
+import { YOUNG_ROOF_YEARS } from "@crm/shared";
 import type { ToolSet } from "ai";
 
 /** The Oracle MCP tools the agent may call: read-only lookups (no SQL tool). */
@@ -48,7 +49,7 @@ function compactValue(v: unknown, depth: number): unknown {
  * at most MODEL_ROW_LIMIT of them, with the true totals kept. One 174-row answer otherwise cost
  * ~240k tokens across the agent's steps; the citations and map pins still use the full result.
  */
-export function compactForModel(output: unknown): string {
+export function compactForModel(output: unknown, toolName?: string): string {
   const content = (output as { content?: { type: string; text?: string }[] } | null)?.content;
   const texts = Array.isArray(content)
     ? content.filter((c) => c.type === "text").map((c) => c.text ?? "")
@@ -63,6 +64,10 @@ export function compactForModel(output: unknown): string {
         return t;
       }
       const c = compactValue(j, 0) as Record<string, unknown>;
+      if (toolName === "find_open_roof_permits" && c && Array.isArray(c.rows)) {
+        c.rows = rankPermitRows(c.rows as PermitRow[]);
+        c.rows_order = `Ranked like the CRM list: permits on roofs ${YOUNG_ROOF_YEARS}+ years old (or of unknown age) first, longest-open first; roofs under ${YOUNG_ROOF_YEARS} years (likely already replaced) last.`;
+      }
       if (c && Array.isArray(c.rows) && c.rows.length > MODEL_ROW_LIMIT) {
         const shown = c.rows.length;
         c.rows = c.rows.slice(0, MODEL_ROW_LIMIT);
@@ -71,6 +76,23 @@ export function compactForModel(output: unknown): string {
       return JSON.stringify(c);
     })
     .join("\n");
+}
+
+type PermitRow = { open_days?: number | null; roof_age_years?: number | null; permit_key?: string };
+
+/**
+ * The CRM permit-only list's order (packages/oracle-data): young roofs last, then longest-open
+ * first. The agent reads rows in this order so its top picks match the list.
+ */
+export function rankPermitRows<T extends PermitRow>(rows: T[]): T[] {
+  const young = (r: PermitRow) =>
+    typeof r.roof_age_years === "number" && r.roof_age_years < YOUNG_ROOF_YEARS ? 1 : 0;
+  return [...rows].sort(
+    (a, b) =>
+      young(a) - young(b) ||
+      (b.open_days ?? 0) - (a.open_days ?? 0) ||
+      String(a.permit_key ?? "").localeCompare(String(b.permit_key ?? "")),
+  );
 }
 
 export class OracleMcpUnavailable extends Error {
@@ -103,7 +125,7 @@ export async function loadOracleTools(opts: {
             ...t,
             toModelOutput: ({ output }: { output: unknown }) => ({
               type: "text",
-              value: compactForModel(output),
+              value: compactForModel(output, name),
             }),
           },
         ]),

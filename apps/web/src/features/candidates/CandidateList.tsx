@@ -1,13 +1,15 @@
 import type { LeadCandidate } from "@crm/shared";
 import { useState } from "react";
 import { basisLabel, isLongOpen, openFor } from "../../lib/format.ts";
-import { maxOpenDays } from "../map/layers.ts";
+import { maxOpenDays, openPermitsOf } from "../map/layers.ts";
 import { reportText, useConvert } from "./useConvert.ts";
 
 const PAGE = 100;
 
 export const targetOf = (c: LeadCandidate) => {
-  const longest = [...c.openRoofPermits].sort((a, b) => (b.openDays ?? -1) - (a.openDays ?? -1))[0];
+  // The lead tracks the longest-open permit that is still open; otherwise any permit.
+  const pool = openPermitsOf(c).length ? openPermitsOf(c) : c.openRoofPermits;
+  const longest = [...pool].sort((a, b) => (b.openDays ?? -1) - (a.openDays ?? -1))[0];
   return { propertyId: c.propertyId, permitId: longest?.permitId };
 };
 
@@ -81,6 +83,7 @@ export function CandidateList({
       <ol className="candidate-list">
         {visible.map((c) => {
           const open = maxOpenDays(c);
+          const openCount = openPermitsOf(c).length;
           return (
             <li
               key={c.propertyId}
@@ -107,12 +110,14 @@ export function CandidateList({
                 ) : (
                   <span className="chip muted">roof age unknown</span>
                 )}
-                {c.openRoofPermits.length ? (
+                {openCount ? (
                   <span className={`chip permit${isLongOpen(open) ? " long-open" : ""}`}>
-                    {c.openRoofPermits.length > 1 ? `${c.openRoofPermits.length} permits, ` : "permit "}
+                    {openCount > 1 ? `${openCount} permits, ` : "permit "}
                     {openFor(open)}
                     {isLongOpen(open) ? <strong> · Long-open</strong> : null}
                   </span>
+                ) : c.openRoofPermits.length ? (
+                  <span className="chip muted">permit {c.openRoofPermits[0]!.status.replace("_", " ")}</span>
                 ) : null}
               </span>
             </li>

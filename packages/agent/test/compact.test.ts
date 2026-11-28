@@ -40,3 +40,25 @@ test("compact: non-JSON text and unknown shapes pass through", () => {
   expect(compactForModel({ content: [{ type: "text", text: "plain" }] })).toBe("plain");
   expect(compactForModel({ x: 1 })).toBe('{"x":1}');
 });
+
+test("open-permit rows reach the model in the CRM list's order: young roofs last, longest-open first", () => {
+  const rows = [
+    { permit_key: "young", open_days: 3300, roof_age_years: 3 },
+    { permit_key: "old-6y", open_days: 2200, roof_age_years: 40 },
+    { permit_key: "unknown-8y", open_days: 3000, roof_age_years: null },
+  ];
+  const out = JSON.parse(compactForModel(mcp({ total_matching: 3, rows }), "find_open_roof_permits"));
+  expect(out.rows.map((r: { permit_key: string }) => r.permit_key)).toEqual([
+    "unknown-8y",
+    "old-6y",
+    "young",
+  ]);
+  expect(out.rows_order).toMatch(/under 10 years/);
+  // Other tools keep the Oracle's order.
+  const aged = JSON.parse(compactForModel(mcp({ rows }), "find_aged_roofs"));
+  expect(aged.rows.map((r: { permit_key: string }) => r.permit_key)).toEqual([
+    "young",
+    "old-6y",
+    "unknown-8y",
+  ]);
+});

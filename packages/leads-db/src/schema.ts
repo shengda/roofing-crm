@@ -1,4 +1,4 @@
-import { LeadSignals, PermitStatus } from "@crm/shared";
+import { LeadSignals, LONG_OPEN_YEARS, PermitStatus } from "@crm/shared";
 import { z } from "zod";
 
 export const LeadStatus = z.enum(["new", "contacted", "qualified", "proposal", "won", "lost"]);
@@ -84,7 +84,7 @@ export type LeadFilter = z.infer<typeof LeadFilter>;
 /** Priority from the signals: long-open permits and old roofs first. */
 export function priorityOf(s: LeadSnapshot): Lead["priority"] {
   const openYears = (s.maxOpenDays ?? 0) / 365.25;
-  if (openYears >= 5 || (s.roofAgeYears ?? 0) >= 25) return "high";
+  if (openYears >= LONG_OPEN_YEARS || (s.roofAgeYears ?? 0) >= 25) return "high";
   if (openYears >= 1 || (s.roofAgeYears ?? 0) >= 15) return "medium";
   return "low";
 }

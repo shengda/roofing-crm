@@ -7,7 +7,7 @@ const POOR_BBB = new Set(["D+", "D", "D-", "F"]);
  * - roof age ≥ threshold: +40, plus 2 per year over it (cap 20);
  * - any open roofing permit: +30, plus 5 per full open year of the longest (cap 75, i.e. 15 years),
  *   so a permit open 8 years outranks one open 6;
- * - a permit's contractor has a D/F BBB grade, or a DBPR primary status other than C (Current): +3,
+ * - an open permit's contractor has a D/F BBB grade, or a DBPR primary status other than C (Current): +3,
  *   a tie-breaker that never outweighs a year of open time.
  */
 export function scoreCandidate(
@@ -33,7 +33,7 @@ export function scoreCandidate(
         : `${open.length} open roofing permits, longest open ${years} year${years === 1 ? "" : "s"}`,
     );
   }
-  const flagged = c.openRoofPermits.find(
+  const flagged = open.find(
     (p) =>
       (p.bbbGrade && POOR_BBB.has(p.bbbGrade)) ||
       (p.contractorLicenseStatus !== null && !/^C\b/i.test(p.contractorLicenseStatus)),

@@ -92,7 +92,18 @@ test("stack: the Claude key comes from SSM, never a plain env value", () => {
 
 test("stack: error, 5xx and agent-budget alarms notify SNS email; monthly budget alarm exists", () => {
   const { t } = synth("ops@example.com");
-  t.resourceCountIs("AWS::CloudWatch::Alarm", 4);
+  t.resourceCountIs("AWS::CloudWatch::Alarm", 5);
+  // Every alarm notifies when it fires and when it clears.
+  for (const a of Object.values(t.findResources("AWS::CloudWatch::Alarm"))) {
+    expect(a.Properties.AlarmActions).toHaveLength(1);
+    expect(a.Properties.OKActions).toHaveLength(1);
+  }
+  // Agent failures it answers as 502/503/504 (not Lambda errors) alarm too.
+  t.hasResourceProperties("AWS::CloudWatch::Alarm", {
+    Metrics: Match.arrayWith([
+      Match.objectLike({ Expression: "FILL(s502, 0) + FILL(s503, 0) + FILL(s504, 0)" }),
+    ]),
+  });
   t.hasResourceProperties("AWS::CloudWatch::Alarm", {
     MetricName: "AgentTokens",
     Namespace: "RoofingCrm",

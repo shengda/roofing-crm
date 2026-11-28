@@ -58,7 +58,7 @@ BASE_URL=$W pnpm e2e                                # the demo transcript, both 
 
 ## Cost (estimate, list prices)
 
-Idle: about $0.50–1/month (four alarms $0.40, logs; Lambda, API Gateway, DynamoDB and Amplify
+Idle: about $0.50–1/month (five alarms $0.50, logs; Lambda, API Gateway, DynamoDB and Amplify
 stay inside the free tier at demo traffic). The agent is billed by Anthropic, capped at 500k
 tokens a day
 (4M since grading runs used up the 500k, then the 2M, in a day: about $16/day worst case on Sonnet 5.5).
