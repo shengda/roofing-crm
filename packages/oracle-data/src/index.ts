@@ -33,6 +33,8 @@ const OpenPermits = z.object({ total: z.number(), rows: z.array(PermitLead), unc
 
 /** Rows per query: the Oracle caps a query at 5,000; a 25-mile radius stays far below that for open permits. */
 const ROW_LIMIT = 2000;
+/** Roofs younger than this rank last in the permit-only list. */
+export const YOUNG_ROOF_YEARS = 10;
 
 export interface OracleData {
   readonly manifestCid: string;
@@ -171,13 +173,21 @@ export function createOracleData(opts: {
         byId.set(r.parcel_identifier, c);
       }
       const permitsOnly = !input.layers.includes("aged_roofs");
-      const maxOpen = (c: Draft) => Math.max(0, ...c.openRoofPermits.map((p) => p.openDays ?? 0));
+      /** Longest open time among the candidate's permits that are still open. */
+      const maxOpen = (c: Draft) =>
+        Math.max(0, ...c.openRoofPermits.filter((p) => p.status === "open").map((p) => p.openDays ?? 0));
+      /** A roof under YOUNG_ROOF_YEARS was likely just replaced: a weak lead whatever the permit says. */
+      const young = (c: Draft) => (c.roofAgeYears !== null && c.roofAgeYears < YOUNG_ROOF_YEARS ? 1 : 0);
       const candidates = [...byId.values()]
         .map((c) => ({ ...c, ...scoreCandidate(c, { minRoofAgeYears: input.minRoofAgeYears }) }))
         .sort((a, b) =>
-          // With only the permit layer shown, the longest-open permits come first; otherwise the score.
+          // With only the permit layer shown: permits still open on roofs old enough to need work
+          // come first, longest-open first; young roofs go last. Otherwise, the lead score.
           permitsOnly
-            ? maxOpen(b) - maxOpen(a) || b.score - a.score || a.propertyId.localeCompare(b.propertyId)
+            ? young(a) - young(b) ||
+              maxOpen(b) - maxOpen(a) ||
+              b.score - a.score ||
+              a.propertyId.localeCompare(b.propertyId)
             : b.score - a.score || maxOpen(b) - maxOpen(a) || a.propertyId.localeCompare(b.propertyId),
         );
       const permitGaps = [

@@ -18,4 +18,24 @@ describe("AnswerText", () => {
     expect(container.querySelector("b")).toBeNull();
     expect(container.textContent).toContain("<b>x</b> done");
   });
+
+  test("a numbered list keeps counting across indented sub-bullets and blank lines", () => {
+    const { container } = render(
+      <AnswerText
+        text={
+          "Top leads:\n\n1. **1515 NE 2 ST**\n   - open 8 years\n   - roof 52 years\n\n2. 3839 SW 6 ST\n3. 700 NW 9 AVE\n\nDone."
+        }
+      />,
+    );
+    const lists = container.querySelectorAll(":scope > div > ol");
+    expect(lists).toHaveLength(1);
+    expect(lists[0]!.querySelectorAll(":scope > li")).toHaveLength(3);
+    expect(lists[0]!.querySelectorAll(":scope > li:first-child > ul > li")).toHaveLength(2);
+    expect(container.querySelectorAll("p")).toHaveLength(2);
+  });
+
+  test("a list that starts at a later number keeps that number", () => {
+    const { container } = render(<AnswerText text={"4. fourth\n5. fifth"} />);
+    expect(container.querySelector("ol")).toHaveAttribute("start", "4");
+  });
 });

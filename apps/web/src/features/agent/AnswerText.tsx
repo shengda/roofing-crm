@@ -5,8 +5,9 @@ import { Fragment, type ReactNode } from "react";
  * `code`. Builds React elements (no HTML injection), so model output can't add markup.
  */
 export function AnswerText({ text, className }: { text: string; className?: string }) {
+  type Item = { text: string; sub: string[] };
   const blocks: ReactNode[] = [];
-  let list: { ordered: boolean; items: string[] } | null = null;
+  let list: { ordered: boolean; start: number; items: Item[] } | null = null;
   let para: string[] = [];
   const flushPara = () => {
     if (para.length) blocks.push(<p key={blocks.length}>{inline(para.join(" "))}</p>);
@@ -14,21 +15,44 @@ export function AnswerText({ text, className }: { text: string; className?: stri
   };
   const flushList = () => {
     if (!list) return;
-    const items = list.items.map((t, i) => <li key={i}>{inline(t)}</li>);
-    blocks.push(list.ordered ? <ol key={blocks.length}>{items}</ol> : <ul key={blocks.length}>{items}</ul>);
+    const items = list.items.map((it, i) => (
+      <li key={i}>
+        {inline(it.text)}
+        {it.sub.length > 0 && (
+          <ul>
+            {it.sub.map((t, j) => (
+              <li key={j}>{inline(t)}</li>
+            ))}
+          </ul>
+        )}
+      </li>
+    ));
+    blocks.push(
+      list.ordered ? (
+        <ol key={blocks.length} start={list.start === 1 ? undefined : list.start}>
+          {items}
+        </ol>
+      ) : (
+        <ul key={blocks.length}>{items}</ul>
+      ),
+    );
     list = null;
   };
   for (const raw of text.split("\n")) {
     const line = raw.trimEnd();
-    const bullet = /^\s*[-*•]\s+(.*)$/.exec(line);
-    const numbered = /^\s*\d+[.)]\s+(.*)$/.exec(line);
+    const bullet = /^(\s*)[-*•]\s+(.*)$/.exec(line);
+    const numbered = /^(\s*)(\d+)[.)]\s+(.*)$/.exec(line);
     const heading = /^#{1,6}\s+(.*)$/.exec(line);
-    if (bullet || numbered) {
+    const last = list?.items[list.items.length - 1];
+    if (last && (bullet ?? numbered) && (bullet ?? numbered)![1]!.length >= 2) {
+      // An indented item under the current one: a sub-item, so the outer numbering continues.
+      last.sub.push(bullet ? bullet[2]! : numbered![3]!);
+    } else if (bullet || numbered) {
       flushPara();
       const ordered = !bullet;
       if (list && list.ordered !== ordered) flushList();
-      list ??= { ordered, items: [] };
-      list.items.push((bullet ?? numbered)![1]!);
+      list ??= { ordered, start: numbered ? Number(numbered[2]) : 1, items: [] };
+      list.items.push({ text: bullet ? bullet[2]! : numbered![3]!, sub: [] });
     } else if (heading) {
       flushPara();
       flushList();
@@ -38,10 +62,11 @@ export function AnswerText({ text, className }: { text: string; className?: stri
         </p>,
       );
     } else if (!line.trim()) {
+      // A blank line ends a paragraph; between items of one list (a "loose" list) it does not end the list.
       flushPara();
-      flushList();
-    } else if (list && /^\s{2,}\S/.test(raw)) {
-      list.items[list.items.length - 1] += ` ${line.trim()}`;
+    } else if (last && /^\s{2,}\S/.test(raw)) {
+      if (last.sub.length) last.sub[last.sub.length - 1] += ` ${line.trim()}`;
+      else last.text += ` ${line.trim()}`;
     } else {
       flushList();
       para.push(line.trim());

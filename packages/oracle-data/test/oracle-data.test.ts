@@ -86,6 +86,41 @@ describe("search", () => {
     expect(both.candidates[0]!.propertyId).toBe("SIX");
   });
 
+  test("permit-only list: a young roof goes last, and a closed permit's age does not count", async () => {
+    const f = fakeOracle({
+      permits: [
+        // Open 9 years, but the roof is 4: likely already replaced.
+        permit({
+          permit_key: "y",
+          parcel_identifier: "YOUNG",
+          open_days: 3300,
+          open_years: 9,
+          roof_age_years: 4,
+        }),
+        permit({
+          permit_key: "o",
+          parcel_identifier: "OLD",
+          open_days: 2200,
+          open_years: 6,
+          roof_age_years: 40,
+        }),
+        // Completed long ago: its 12 years do not rank it as long-open.
+        permit({
+          permit_key: "c",
+          parcel_identifier: "CLOSED",
+          status: "completed",
+          open_days: 4400,
+          open_years: 12,
+          roof_age_years: 40,
+        }),
+      ],
+    });
+    const r = await oracle(f).search(
+      search({ layers: ["open_permits"], permitStatus: ["open", "completed"] }),
+    );
+    expect(r.candidates.map((c) => c.propertyId)).toEqual(["OLD", "CLOSED", "YOUNG"]);
+  });
+
   test("a pin outside Broward returns outsideCoverage and calls no Oracle API", async () => {
     const f = fakeOracle({ properties: [property()] });
     const r = await oracle(f).search(search({ center: { lat: 26.1, lon: -79.8 } })); // Atlantic Ocean
