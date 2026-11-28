@@ -5,7 +5,7 @@
   "oracleCommit": "9b71d81806888b4b47ba7ab7de56ab1576dc36c4",
   "anthropicKeyParam": "/roofing/anthropic-key",
   "agentModel": "claude-sonnet-5-5",
-  "agentDailyTokens": 2000000,
+  "agentDailyTokens": 4000000,
   "agentPerIpPerMinute": 10,
   "leadCreatesPerDay": 200,
   "monthlyBudgetUsd": 5
