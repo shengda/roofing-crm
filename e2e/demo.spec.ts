@@ -47,7 +47,7 @@ test("1. opens on Broward County, sets the center (GPS or city search) and a 5-m
     });
     await expect(page.getByTestId("center-label")).toContainText("Broward County center");
     await page.getByLabel("City or place").fill("Fort Lauderdale");
-    await page.getByRole("button", { name: "Go" }).click();
+    await page.getByRole("button", { name: "Go", exact: true }).click();
     await expect(page.getByTestId("center-label")).toContainText(/Center: Fort Lauderdale/i);
   } else {
     await expect(page.locator(".maplibregl-canvas")).toBeVisible();
@@ -179,7 +179,7 @@ test("5. filters by roof age, permit open years and radius, on candidates and on
   await page.getByRole("button", { name: "Set center" }).click();
   await expect(page.getByTestId("outside-coverage")).toContainText("Outside Broward coverage");
   await page.getByLabel("City or place").fill("Fort Lauderdale");
-  await page.getByRole("button", { name: "Go" }).click();
+  await page.getByRole("button", { name: "Go", exact: true }).click();
   await expect(page.getByTestId("outside-coverage")).toHaveCount(0);
 
   // Leads page: seeds (8+ year permits, 60+ year roofs) and the two converted leads.
