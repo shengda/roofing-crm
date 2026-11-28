@@ -170,11 +170,15 @@ export function createOracleData(opts: {
         c.openRoofPermits.push(permit);
         byId.set(r.parcel_identifier, c);
       }
+      const permitsOnly = !input.layers.includes("aged_roofs");
       const maxOpen = (c: Draft) => Math.max(0, ...c.openRoofPermits.map((p) => p.openDays ?? 0));
       const candidates = [...byId.values()]
         .map((c) => ({ ...c, ...scoreCandidate(c, { minRoofAgeYears: input.minRoofAgeYears }) }))
-        .sort(
-          (a, b) => b.score - a.score || maxOpen(b) - maxOpen(a) || a.propertyId.localeCompare(b.propertyId),
+        .sort((a, b) =>
+          // With only the permit layer shown, the longest-open permits come first; otherwise the score.
+          permitsOnly
+            ? maxOpen(b) - maxOpen(a) || b.score - a.score || a.propertyId.localeCompare(b.propertyId)
+            : b.score - a.score || maxOpen(b) - maxOpen(a) || a.propertyId.localeCompare(b.propertyId),
         );
       const permitGaps = [
         ...new Set([...(aged?.uncovered ?? []), ...(open?.uncovered ?? [])].map((u) => u.name)),

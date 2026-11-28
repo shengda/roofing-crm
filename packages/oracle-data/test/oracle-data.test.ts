@@ -59,10 +59,31 @@ describe("search", () => {
     const r = await oracle(f).search(search({ layers: ["open_permits"] }));
     // A and B both score 35 (one full open year); B has been open longer.
     expect(r.candidates.map((c) => [c.propertyId, c.score])).toEqual([
-      ["C", 30 + 25],
+      ["C", 30 + 40],
       ["B", 35],
       ["A", 35],
     ]);
+  });
+
+  test("with only the permit layer, the longest-open permit is first even on a lower score", async () => {
+    const f = fakeOracle({
+      permits: [
+        // Six years open on a 60-year roof scores higher than eight years on an unknown roof.
+        permit({
+          permit_key: "six",
+          parcel_identifier: "SIX",
+          open_days: 2200,
+          open_years: 6,
+          roof_age_years: 60,
+          roof_age_basis: "year_built",
+        }),
+        permit({ permit_key: "eight", parcel_identifier: "EIGHT", open_days: 3000, open_years: 8.2 }),
+      ],
+    });
+    const permitsOnly = await oracle(f).search(search({ layers: ["open_permits"] }));
+    expect(permitsOnly.candidates.map((c) => c.propertyId)).toEqual(["EIGHT", "SIX"]);
+    const both = await oracle(f).search(search({ layers: ["open_permits", "aged_roofs"] }));
+    expect(both.candidates[0]!.propertyId).toBe("SIX");
   });
 
   test("a pin outside Broward returns outsideCoverage and calls no Oracle API", async () => {
@@ -107,7 +128,7 @@ describe("search", () => {
 });
 
 describe("scoreCandidate", () => {
-  test("22-year roof + permit open 6 years, threshold 15 → 109 with both reasons", () => {
+  test("22-year roof + permit open 6 years, threshold 15 → 114 with both reasons", () => {
     const c = {
       propertyId: "p",
       propertyCid: null,
@@ -129,14 +150,14 @@ describe("scoreCandidate", () => {
       ],
     };
     const s = scoreCandidate(c, { minRoofAgeYears: 15 });
-    expect(s.score).toBe(54 + 55);
+    expect(s.score).toBe(54 + 60);
     expect(s.reasons).toEqual([
       "Roof 22 years old (threshold 15; basis: year built)",
       "Roofing permit open 6 years",
     ]);
   });
 
-  test("a contractor with a non-current DBPR status or a D/F BBB grade adds 10", () => {
+  test("a contractor with a non-current DBPR status or a D/F BBB grade adds 3 (a tie-breaker)", () => {
     const base = {
       propertyId: "p",
       propertyCid: null,
@@ -161,10 +182,38 @@ describe("scoreCandidate", () => {
         { ...base, openRoofPermits: [{ ...p, contractorLicenseStatus: "S" }] },
         { minRoofAgeYears: 15 },
       ).score,
-    ).toBe(40);
+    ).toBe(33);
     expect(
       scoreCandidate({ ...base, openRoofPermits: [{ ...p, bbbGrade: "F" }] }, { minRoofAgeYears: 15 }).score,
-    ).toBe(40);
+    ).toBe(33);
+  });
+
+  test("open time keeps counting past 5 years and outweighs a flagged contractor", () => {
+    const base = {
+      propertyId: "p",
+      propertyCid: null,
+      address: null,
+      city: null,
+      lat: 0,
+      lon: 0,
+      roofAgeYears: null,
+      roofAgeBasis: "unknown" as const,
+    };
+    const permit = (years: number, status: string) => ({
+      permitId: "x",
+      openDays: years * 365.25,
+      status: "open" as const,
+      contractorName: "Acme",
+      contractorLicenseStatus: status,
+      bbbGrade: null,
+    });
+    const eight = scoreCandidate({ ...base, openRoofPermits: [permit(8, "C")] }, { minRoofAgeYears: 15 });
+    const sixFlagged = scoreCandidate(
+      { ...base, openRoofPermits: [permit(6, "S")] },
+      { minRoofAgeYears: 15 },
+    );
+    expect(eight.score).toBe(70);
+    expect(eight.score).toBeGreaterThan(sixFlagged.score);
   });
 });
 

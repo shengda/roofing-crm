@@ -193,9 +193,12 @@ test("5. filters by roof age, permit open years and radius, on candidates and on
   await page.locator("#leads-roof").fill("200");
   await expect.poll(leads).toBe(0);
   await page.locator("#leads-roof").fill("0");
+  // The seeded leads and the two converted ones are the longest-open permits (8+ years; Fort
+  // Lauderdale's layer ends in January 2021, so none reaches 9).
   await page.locator("#leads-open").fill("8");
-  await expect.poll(leads).toBeLessThan(all);
   await expect.poll(leads).toBeGreaterThanOrEqual(1);
+  await page.locator("#leads-open").fill("9");
+  await expect.poll(leads).toBeLessThan(all);
   await page.locator("#leads-open").fill("0");
   await expect.poll(leads).toBe(all);
   await page.getByRole("checkbox", { name: /Within/ }).check();

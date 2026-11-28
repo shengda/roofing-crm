@@ -1,4 +1,5 @@
 import { type Layer, RADIUS_BOUNDS } from "@crm/shared";
+import { LONG_OPEN_YEARS } from "../../lib/format.ts";
 import { useSearch } from "../../state.tsx";
 import { PERMIT_COLOR, ROOF_AGE_COLORS } from "./layers.ts";
 
@@ -59,7 +60,7 @@ export function SearchControls() {
           <i style={{ background: PERMIT_COLOR }} /> open permit
         </span>
         <span>
-          <i style={{ background: PERMIT_COLOR, outline: "3px solid #111827" }} /> open 5 y +
+          <i style={{ background: PERMIT_COLOR, outline: "3px solid #111827" }} /> open {LONG_OPEN_YEARS} y +
         </span>
       </div>
     </section>

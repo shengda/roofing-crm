@@ -9,7 +9,11 @@ export function openFor(days: number | null | undefined): string {
   return m >= 1 ? `open ${m} month${m === 1 ? "" : "s"}` : `open ${days} day${days === 1 ? "" : "s"}`;
 }
 
-export const LONG_OPEN_YEARS = 5;
+/**
+ * "Long-open" badge and map ring. 7 years, not 5: Fort Lauderdale's permit layer ends in January
+ * 2021, so every open permit there is already 5+ years old and a 5-year badge would mark them all.
+ */
+export const LONG_OPEN_YEARS = 7;
 export const isLongOpen = (days: number | null | undefined) => (years(days) ?? 0) >= LONG_OPEN_YEARS;
 
 export const shortCid = (cid: string | null | undefined) =>

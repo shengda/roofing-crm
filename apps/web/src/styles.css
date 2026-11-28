@@ -484,8 +484,19 @@ ul.links {
   margin: 0;
 }
 .answer-text {
-  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   margin: 0 0 6px;
+}
+.answer-text p {
+  margin: 0 0 6px;
+}
+.answer-text ul,
+.answer-text ol {
+  margin: 0 0 6px;
+  padding-left: 20px;
+}
+.answer-text li {
+  margin-bottom: 2px;
 }
 .assumptions,
 .missing {

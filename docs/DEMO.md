@@ -20,10 +20,10 @@ and names both CIDs, search pauses, and the Leads page keeps working.
    narrow it. Within 5 miles of Fort Lauderdale about 109,000 roofs qualify; the page shows 2,000
    of them spread across the whole circle (the oldest in each part of it) and says so with the
    total. Lowering the threshold brings younger roofs in.
-4. **Open roofing permits.** Tick it again and untick **Aged roofs**. Long-open permits (5+ years)
-   are larger with a dark ring and a **Long-open** badge, and sort first. Fort Lauderdale's
-   permit layer ends in January 2021, so every open permit there is at least 5 years old; set
-   **Permit open ≥** 7 to see the oldest.
+4. **Open roofing permits.** Tick it again and untick **Aged roofs**. With only this layer shown,
+   permits sort longest-open first. Long-open permits (7+ years) are larger with a dark ring and
+   a **Long-open** badge. Fort Lauderdale's permit layer ends in January 2021, so every open permit
+   there is at least 5 years old; set **Permit open ≥** 7 to see the oldest.
 5. **Review a property.** Click an address: roof age and its basis, permits with status, issue
    date, open duration, contractor and license, BBB rating or "No BBB data", and links to the
    appraiser record, the permit source and the Elephant record.

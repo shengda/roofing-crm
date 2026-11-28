@@ -58,8 +58,8 @@ from a roofing permit or falls back to the year built."
 
 **Tick Open roofing permits, untick Aged roofs. Set Permit open ≥ 7.**
 
-"Now open roofing permits. Long-open permits, five years or more, are larger with a dark ring and
-a Long-open badge, and they sort first. With open at least 7 years, only the oldest remain. Every
+"Now open roofing permits, longest open first. Permits open seven years or more are larger with a
+dark ring and a Long-open badge. With open at least 7 years, only the oldest remain. Every
 permit row also shows that property's roof age."
 
 **Set Permit open back to 0 and tick Aged roofs again.**

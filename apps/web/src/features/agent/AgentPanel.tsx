@@ -1,6 +1,7 @@
 import type { AgentAnswer, ChatTurn } from "@crm/agent/schema";
 import { type FormEvent, useState } from "react";
 import { API_URL } from "../../lib/trpc.ts";
+import { AnswerText } from "./AnswerText.tsx";
 import { useSearch } from "../../state.tsx";
 
 /** Hosted: the agent's Lambda Function URL; locally the API server's /agent (Vite proxy). */
@@ -37,7 +38,7 @@ export async function askAgent(
 function Answer({ a, onShow }: { a: AgentAnswer; onShow(): void }) {
   return (
     <div className="answer">
-      <p className="answer-text">{a.text}</p>
+      <AnswerText className="answer-text" text={a.text} />
       {a.assumptions.length ? (
         <div className="assumptions">
           <strong>Assumptions</strong>
