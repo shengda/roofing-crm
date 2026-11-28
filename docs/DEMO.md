@@ -18,8 +18,10 @@ and names both CIDs, search pauses, and the Leads page keeps working.
 3. **Aged roofs.** Untick **Open roofing permits**: the list shows roofs at or above the
    threshold (15 years by default), colored on the map by age. Raise **Roof age ≥** to 90 to
    narrow it. Within 5 miles of Fort Lauderdale about 109,000 roofs qualify; the page shows 2,000
-   of them spread across the whole circle (the oldest in each part of it) and says so with the
-   total. Lowering the threshold brings younger roofs in.
+   of them spread across the whole circle (the oldest in each part of it), plus the 100 oldest
+   in the radius, and says so with the total. The list puts the oldest first. Vacant land and
+   bare parcels are left out on both layers: their "roof age" is only a stale year built.
+   Lowering the threshold brings younger roofs in.
 4. **Open roofing permits.** Tick it again and untick **Aged roofs**. With only this layer shown,
    permits sort longest-open first, with roofs under 10 years old (likely already replaced) last. Long-open permits (7+ years) are larger with a dark ring and
    a **Long-open** badge. Fort Lauderdale's permit layer ends in January 2021, so every open permit

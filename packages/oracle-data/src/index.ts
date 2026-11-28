@@ -34,6 +34,11 @@ const OpenPermits = z.object({ total: z.number(), rows: z.array(PermitLead), unc
 
 /** Rows per query: the Oracle caps a query at 5,000; a 25-mile radius stays far below that for open permits. */
 const ROW_LIMIT = 2000;
+/** The oldest roofs in the radius, fetched beside the spread sample so the list's top is truly oldest. */
+const OLDEST_LIMIT = 100;
+/** Parcels without a building: their "roof age" is a stale year built, so they are never roof leads. */
+const NO_BUILDING = new Set(["VacantLand", "LandParcel"]);
+const hasBuilding = (r: { property_type?: string | null }) => !NO_BUILDING.has(r.property_type ?? "");
 
 export interface OracleData {
   readonly manifestCid: string;
@@ -108,15 +113,18 @@ export function createOracleData(opts: {
         radiusMiles: input.radiusMiles,
         limit: ROW_LIMIT,
       };
-      const [aged, open] = await Promise.all([
-        input.layers.includes("aged_roofs")
-          ? oracleGet(
-              http,
-              // Spread: a capped layer still covers the whole radius, and the threshold changes it.
-              `/api/query/aged-roofs?${qs({ ...base, minRoofAgeYears: input.minRoofAgeYears, order: "spread" })}`,
-              AgedRoofs,
-            )
-          : null,
+      const agedQuery = (order: string, limit: number) =>
+        oracleGet(
+          http,
+          `/api/query/aged-roofs?${qs({ ...base, limit, minRoofAgeYears: input.minRoofAgeYears, order })}`,
+          AgedRoofs,
+        );
+      const withAged = input.layers.includes("aged_roofs");
+      const [aged, oldest, open] = await Promise.all([
+        // Spread: a capped layer still covers the whole radius, and the threshold changes it.
+        withAged ? agedQuery("spread", ROW_LIMIT) : null,
+        // Oldest: the spread sample can miss the very oldest roofs, which belong at the list's top.
+        withAged ? agedQuery("oldest", OLDEST_LIMIT) : null,
         input.layers.includes("open_permits")
           ? oracleGet(
               http,
@@ -125,12 +133,12 @@ export function createOracleData(opts: {
             )
           : null,
       ]);
-      pinned([...(aged?.rows ?? []), ...(open?.rows ?? [])]);
+      pinned([...(aged?.rows ?? []), ...(oldest?.rows ?? []), ...(open?.rows ?? [])]);
 
       type Draft = Omit<LeadCandidate, "score" | "reasons">;
       const byId = new Map<string, Draft>();
-      for (const p of aged?.rows ?? []) {
-        if (p.lat === null || p.lon === null) continue;
+      for (const p of [...(oldest?.rows ?? []), ...(aged?.rows ?? [])]) {
+        if (p.lat === null || p.lon === null || !hasBuilding(p) || byId.has(p.parcel_identifier)) continue;
         byId.set(p.parcel_identifier, {
           propertyId: p.parcel_identifier,
           propertyCid: p.property_cid,
@@ -146,7 +154,7 @@ export function createOracleData(opts: {
       const statuses = input.permitStatus;
       for (const r of open?.rows ?? []) {
         // A permit the Oracle could not link to a parcel cannot become a property lead.
-        if (!r.parcel_identifier || r.lat === null || r.lon === null) continue;
+        if (!r.parcel_identifier || r.lat === null || r.lon === null || !hasBuilding(r)) continue;
         if (statuses && !statuses.includes(r.status)) continue;
         const permit: OpenRoofPermit = {
           permitId: r.permit_key,
@@ -187,7 +195,10 @@ export function createOracleData(opts: {
               maxOpen(b) - maxOpen(a) ||
               b.score - a.score ||
               a.propertyId.localeCompare(b.propertyId)
-            : b.score - a.score || maxOpen(b) - maxOpen(a) || a.propertyId.localeCompare(b.propertyId),
+            : b.score - a.score ||
+              maxOpen(b) - maxOpen(a) ||
+              (b.roofAgeYears ?? 0) - (a.roofAgeYears ?? 0) ||
+              a.propertyId.localeCompare(b.propertyId),
         );
       const permitGaps = [
         ...new Set([...(aged?.uncovered ?? []), ...(open?.uncovered ?? [])].map((u) => u.name)),

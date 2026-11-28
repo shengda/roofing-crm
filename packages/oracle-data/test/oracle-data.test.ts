@@ -121,6 +121,36 @@ describe("search", () => {
     expect(r.candidates.map((c) => c.propertyId)).toEqual(["OLD", "CLOSED", "YOUNG"]);
   });
 
+  test("vacant land and bare parcels are never candidates, on either layer", async () => {
+    const f = fakeOracle({
+      properties: [
+        property(),
+        property({ parcel_identifier: "VACANT", property_type: "VacantLand", roof_age_years: 85 }),
+      ],
+      permits: [
+        permit({ permit_key: "v", parcel_identifier: "LAND", property_type: "LandParcel", open_days: 3230 }),
+      ],
+    });
+    const r = await oracle(f).search(search());
+    expect(r.candidates.map((c) => c.propertyId)).toEqual(["504203010010"]);
+  });
+
+  test("aged roofs: the oldest in the radius are fetched too, and equal scores sort oldest first", async () => {
+    const f = fakeOracle({
+      properties: [
+        property({ parcel_identifier: "AGE60", roof_age_years: 60 }),
+        property({ parcel_identifier: "AGE125", roof_age_years: 125 }),
+        property({ parcel_identifier: "AGE40", roof_age_years: 40 }),
+      ],
+    });
+    const r = await oracle(f).search(search({ layers: ["aged_roofs"] }));
+    // 40, 60 and 125 years all reach the score cap (60); roof age breaks the tie.
+    expect(r.candidates.map((c) => c.propertyId)).toEqual(["AGE125", "AGE60", "AGE40"]);
+    const aged = f.calls.filter((c) => c.startsWith("/api/query/aged-roofs"));
+    expect(aged.some((c) => c.includes("order=spread"))).toBe(true);
+    expect(aged.some((c) => c.includes("order=oldest") && c.includes("limit=100"))).toBe(true);
+  });
+
   test("a pin outside Broward returns outsideCoverage and calls no Oracle API", async () => {
     const f = fakeOracle({ properties: [property()] });
     const r = await oracle(f).search(search({ center: { lat: 26.1, lon: -79.8 } })); // Atlantic Ocean
