@@ -3,11 +3,11 @@ import { shortCid } from "../../lib/format.ts";
 import { useTRPC } from "../../lib/trpc.ts";
 
 /**
- * What the pinned run (manifest bafkreiaw4j…, run 2) does not have, said where every search starts.
+ * What the pinned run (run 3) does not have, said where every search starts.
  * Update with the manifest in deploy/hosted.json.
  */
 export const RUN_LIMITS =
-  "No BBB grades in this run (BBB blocked automated access) · Fort Lauderdale permit statuses are as of January 2021";
+  "No BBB grades (BBB needs an API key) · Permits: Fort Lauderdale as of 2021-01-05, Weston, and part of Pembroke Pines, Miramar, Sunrise, Hallandale Beach and Oakland Park";
 
 /** Which Oracle run the CRM reads; degraded banner when the Oracle is down or serves another run. */
 export function SnapshotBanner() {

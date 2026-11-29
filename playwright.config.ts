@@ -2,7 +2,7 @@ import { defineConfig } from "@playwright/test";
 
 /**
  * The README demo transcript in two browsers:
- *   default      — GPS granted at Fort Lauderdale, WebGL map.
+ *   default      — GPS granted at Pembroke Pines, WebGL map.
  *   grader-like  — headless, no GPU/WebGL, no geolocation permission, fresh cookies (Slowking).
  * BASE_URL: the local build on `vite preview` (default) or the hosted URL. Uses the installed
  * Chrome (PW_CHANNEL=chromium to use Playwright's own browser instead).
@@ -27,7 +27,7 @@ export default defineConfig({
       name: "default",
       use: {
         viewport: { width: 1440, height: 960 },
-        geolocation: { latitude: 26.1224, longitude: -80.1373 },
+        geolocation: { latitude: 26.0147, longitude: -80.3402 }, // Pembroke Pines (long-open permits)
         permissions: ["geolocation"],
       },
     },

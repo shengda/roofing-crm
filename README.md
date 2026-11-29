@@ -85,16 +85,33 @@ to one manifest CID, and keeps only its own leads (DynamoDB).
 | `packages/agent` | Vercel AI SDK tool loop over the Oracle's read-only MCP tools, with a per-IP and daily budget |
 | `e2e/demo.spec.ts` | The demo transcript below, in a normal browser and in a grader-like one (no WebGL, no GPS) |
 
-**Data run:** Oracle run 2, manifest `bafkreiaw4jf6xzwtgpcfadnu7vbwpwpshbv7qz2hflapksf5m4rzl4dsby`
-(766,044 properties; 7,949 roofing permits). Limits of this run, also shown in the app's run banner:
+**Data run:** Oracle run 3, manifest `bafkreibamqionb5axzazrhvpz5nhaaspwn3cpk657ig4ckevlxjohuwvpu`
+(766,044 properties; 15,733 roofing permits, 1,892 open). Limits of this run, also shown in the
+app's run banner:
 
-- **Permits cover Fort Lauderdale and Weston only.** Other cities show roof age only, and the UI
-  names them. Fort Lauderdale's permit layer stopped updating in January 2021, so its "open"
-  statuses are as of then; a permit "open 8 years" may have closed since.
-- **No BBB grades.** BBB refused automated access (HTTP 403) and the Oracle did not bypass it, so
-  every BBB field is empty and the detail view says "No BBB data".
-- **Contractors** are named on about 29% of open permits (Fort Lauderdale's layer has no
-  contractor field; names come from a bounded license lookup).
+- **Permit data covers 15.9% of parcels.** Fort Lauderdale and Weston are covered in full. In
+  Pembroke Pines, Miramar, Sunrise, Hallandale Beach and Oakland Park, 12,734 parcels were
+  searched. Other properties there show "parcels not yet searched", and other cities show roof
+  age only, with the gap named in the UI.
+- **Fort Lauderdale's statuses are as of 2021-01-05.** Its layer stopped updating then, so its open
+  durations are counted only to that date and shown "as of 2021-01-05". The longest is 3 years.
+  "Long-open" (5+ years) permits come from the current Tyler city portals.
+- **No BBB grades.** Every BBB field is empty and the detail view says "No BBB data".
+- **Contractors:** 683 of 1,892 open roofing permits name a contractor, and 568 resolve to a
+  DBPR license. In Pembroke Pines it is 128 of 136.
+
+### Design choices on permits and BBB
+
+- **BBB needs an API key.** BBB's pages refuse automated access (HTTP 403), and the Oracle does not
+  work around that block. BBB's supported programmatic route is its API, which needs an API key
+  issued by BBB, and this project has none. The CRM already carries `bbbGrade` end to end, so BBB
+  grades appear without CRM changes once the Oracle loads them with a key.
+- **Full permit history needs 4–5 days of crawling.** Outside Fort Lauderdale and Weston, the city
+  permit portals answer one parcel at a time. The Oracle's crawl of the five Tyler cities
+  measured 224–1,101 parcels an hour per city. At that rate, a complete pass over their 171,262
+  aged-roof parcels takes about 4–5 days, with Miramar and Hallandale Beach the slowest. Run 3 is
+  a 4.4-hour, unbiased sample (fixed pseudo-random order), and later runs resume it. The CRM tells
+  "not yet searched" apart from "no permits on record".
 
 ### Run it locally
 
@@ -103,7 +120,7 @@ next to this one.
 
 ```bash
 # 1. The Oracle, serving the published run (in the Oracle repo)
-./bin/oracle.mjs serve --manifest bafkreiaw4jf6xzwtgpcfadnu7vbwpwpshbv7qz2hflapksf5m4rzl4dsby   # :4317
+./bin/oracle.mjs serve --manifest bafkreibamqionb5axzazrhvpz5nhaaspwn3cpk657ig4ckevlxjohuwvpu   # :4317
 
 # 2. Leads database
 docker run -d --rm --name crm-dynamodb -p 8001:8000 amazon/dynamodb-local:2.5.4 -jar DynamoDBLocal.jar -inMemory -sharedDb

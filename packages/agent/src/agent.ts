@@ -58,23 +58,27 @@ export function createRoofingAgent(deps: {
           throw new AgentTimeoutError("model call timed out");
         throw err;
       }
-      const runs: ToolRun[] = result.steps.flatMap((s: any) => [
-        ...(s.toolResults ?? []).map((tr: any) => ({
+      const runs: ToolRun[] = result.steps.flatMap((step) => [
+        ...step.toolResults.map((tr) => ({
           tool: tr.toolName,
           args: (tr.input ?? {}) as Record<string, unknown>,
-          output: tr.output,
+          output: tr.output as unknown,
         })),
-        ...(s.content ?? [])
-          .filter((c: any) => c.type === "tool-error")
-          .map((c: any) => ({
-            tool: c.toolName,
-            args: (c.input ?? {}) as Record<string, unknown>,
-            output: null,
-            error: String(c.error?.message ?? c.error ?? "tool failed"),
-          })),
+        ...step.content.flatMap((c) =>
+          c.type === "tool-error"
+            ? [
+                {
+                  tool: c.toolName,
+                  args: (c.input ?? {}) as Record<string, unknown>,
+                  output: null,
+                  error: String(c.error instanceof Error ? c.error.message : (c.error ?? "tool failed")),
+                },
+              ]
+            : [],
+        ),
       ]);
       const text = result.text?.trim() || "I could not produce an answer from the tool results.";
-      const usage: any = (result as any).totalUsage ?? result.usage;
+      const usage = result.totalUsage ?? result.usage;
       return AgentAnswer.parse({
         text,
         ...summarizeRuns(runs, { text, message: req.message, previous, mapContext: req.mapContext }),

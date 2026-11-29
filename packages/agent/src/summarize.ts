@@ -1,6 +1,13 @@
 import type { AgentAnswer, AgentContext } from "./schema.ts";
 
-export type ToolRun = { tool: string; args: Record<string, unknown>; output: any; error?: string };
+export type ToolRun = { tool: string; args: Record<string, unknown>; output: unknown; error?: string };
+
+/** A JSON object from a tool result; fields are read through the typed accessors below. */
+type Obj = Record<string, unknown>;
+const isObj = (v: unknown): v is Obj => !!v && typeof v === "object" && !Array.isArray(v);
+const str = (v: unknown): string | undefined => (typeof v === "string" ? v : undefined);
+const numOf = (v: unknown): number | undefined => (typeof v === "number" ? v : undefined);
+const objs = (v: unknown): Obj[] => (Array.isArray(v) ? v.filter(isObj) : []);
 
 const RADIUS_TOOLS = new Set([
   "find_aged_roofs",
@@ -12,13 +19,10 @@ const RADIUS_TOOLS = new Set([
 ]);
 
 /** An MCP tool result's payload: structuredContent, else the JSON text content. */
-export function payloadOf(output: any): any {
-  if (!output || typeof output !== "object") return output;
-  if (output.structuredContent && typeof output.structuredContent === "object")
-    return output.structuredContent;
-  const text = Array.isArray(output.content)
-    ? output.content.find((c: any) => c?.type === "text")?.text
-    : undefined;
+export function payloadOf(output: unknown): unknown {
+  if (!isObj(output)) return output;
+  if (isObj(output.structuredContent)) return output.structuredContent;
+  const text = str(objs(output.content).find((c) => c.type === "text")?.text);
   if (typeof text === "string") {
     try {
       return JSON.parse(text);
@@ -29,13 +33,13 @@ export function payloadOf(output: any): any {
   return output;
 }
 
-function rowsOf(o: any): any[] {
-  if (!o || typeof o !== "object") return [];
-  if (Array.isArray(o.rows)) return o.rows;
-  if (Array.isArray(o.hits)) return o.hits;
-  if (o.property && typeof o.property === "object" && !o.permit) return [o.property, ...(o.permits ?? [])];
-  if (o.permit) {
-    const p = o.property;
+function rowsOf(o: unknown): Obj[] {
+  if (!isObj(o)) return [];
+  if (Array.isArray(o.rows)) return objs(o.rows);
+  if (Array.isArray(o.hits)) return objs(o.hits);
+  if (isObj(o.property) && !o.permit) return [o.property, ...objs(o.permits)];
+  if (isObj(o.permit)) {
+    const p = isObj(o.property) ? o.property : undefined;
     return [
       {
         ...o.permit,
@@ -43,11 +47,11 @@ function rowsOf(o: any): any[] {
       },
     ];
   }
-  if (o.contractor && Array.isArray(o.permits)) return o.permits;
+  if (o.contractor && Array.isArray(o.permits)) return objs(o.permits);
   return [];
 }
 
-const label = (r: any) =>
+const label = (r: Obj) =>
   String(
     r.address ?? r.contractor_name ?? r.name ?? r.permit_key ?? r.parcel_identifier ?? r.text ?? "",
   ).slice(0, 120);
@@ -70,15 +74,22 @@ export function summarizeRuns(
   },
 ): Omit<AgentAnswer, "text" | "model" | "usage"> {
   const { text, message, previous, mapContext } = ctx;
-  const payloads = runs.map((r) => ({ ...r, out: payloadOf(r.output) }));
+  const upperText = text.toUpperCase();
+  const payloads = runs.map((r) => {
+    const out = payloadOf(r.output);
+    return {
+      ...r,
+      out: isObj(out) ? out : ({} as Obj),
+      isError: isObj(r.output) && r.output.isError === true,
+    };
+  });
   const steps = payloads.map((r) => {
     const rows = rowsOf(r.out);
-    const err =
-      r.error ?? (r.output?.isError ? String(r.out?.error ?? r.out?.text ?? "tool failed") : undefined);
+    const err = r.error ?? (r.isError ? String(r.out.error ?? r.out.text ?? "tool failed") : undefined);
     return {
       tool: r.tool,
       args: r.args,
-      rowCount: rows.length || (r.out?.found === true ? 1 : 0),
+      rowCount: rows.length || (r.out.found === true ? 1 : 0),
       sample: rows
         .slice(0, 3)
         .map((x) => String(x.permit_key ?? x.parcel_identifier ?? label(x)))
@@ -101,36 +112,51 @@ export function summarizeRuns(
         results.size < 200
       )
         results.set(pid, { propertyId: pid, lat: row.lat, lon: row.lon, label: label(row) });
-      const url = row.source_url ?? row.provenance?.[0]?.source_url;
+      const url = str(row.source_url) ?? str(objs(row.provenance)[0]?.source_url);
       if (!url) continue;
-      const key = String(row.permit_key ?? pid ?? url);
+      const permitKey = str(row.permit_key);
+      const key = permitKey ?? pid ?? url;
       const c = {
         ...(pid ? { propertyId: pid } : {}),
-        ...(row.permit_key ? { permitId: String(row.permit_key) } : {}),
-        sourceUrl: String(url),
+        ...(permitKey ? { permitId: permitKey } : {}),
+        sourceUrl: url,
       };
       if (!all.has(key)) all.set(key, c);
+      const permitNumber = str(row.permit_number);
+      const address = str(row.address);
       if (
         (pid && text.includes(pid)) ||
-        (row.permit_number && text.includes(String(row.permit_number))) ||
-        (row.permit_key && text.includes(String(row.permit_key)))
+        (permitNumber && text.includes(permitNumber)) ||
+        (permitKey && text.includes(permitKey)) ||
+        (address && address.length >= 8 && upperText.includes(address.toUpperCase()))
       )
         mentioned.set(key, c);
     }
   }
+  // Citations are the records the answer names (folio, permit number or key, or address). When it
+  // names none (a count or a summary), the first records the tools returned are cited, and the
+  // answer says so in its assumptions.
   const citations = (mentioned.size ? [...mentioned.values()] : [...all.values()].slice(0, 10)).slice(0, 25);
 
   const assumptions: string[] = [];
+  if (!mentioned.size && citations.length)
+    assumptions.push(
+      "The answer names no individual record, so the citations are the first records the tools returned.",
+    );
   const missing = new Set<string>();
   let context: AgentContext = previous ?? {};
   let resolved: { name: string; lat: number; lon: number } | null = null;
   let unresolved: string | null = null;
   for (const r of payloads) {
-    const o = r.out ?? {};
+    const o = r.out;
     if (r.tool === "resolve_place") {
-      if (o.found && o.place) {
-        resolved = o.place;
-        assumptions.push(`"${r.args.name}" was resolved to ${o.place.name} (${fmt(o.place)}).`);
+      const place = isObj(o.place) ? o.place : undefined;
+      const name = str(place?.name);
+      const lat = numOf(place?.lat);
+      const lon = numOf(place?.lon);
+      if (o.found && name && lat !== undefined && lon !== undefined) {
+        resolved = { name, lat, lon };
+        assumptions.push(`"${r.args.name}" was resolved to ${name} (${fmt(resolved)}).`);
       } else {
         unresolved = String(r.args.name ?? "the place");
         assumptions.push(
@@ -138,7 +164,7 @@ export function summarizeRuns(
         );
       }
     }
-    for (const n of (Array.isArray(o.notes) ? o.notes : []) as string[]) missing.add(n);
+    for (const n of Array.isArray(o.notes) ? o.notes : []) if (typeof n === "string") missing.add(n);
     if (RADIUS_TOOLS.has(r.tool) && typeof r.args.lat === "number" && typeof r.args.lon === "number") {
       const center = { lat: r.args.lat as number, lon: r.args.lon as number };
       const radiusMiles = typeof r.args.radiusMiles === "number" ? (r.args.radiusMiles as number) : 5;

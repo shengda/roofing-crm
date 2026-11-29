@@ -159,6 +159,7 @@ export function createOracleData(opts: {
         const permit: OpenRoofPermit = {
           permitId: r.permit_key,
           openDays: r.open_days,
+          statusAsOf: r.status_as_of ?? null,
           status: r.status,
           contractorName: r.contractor_name,
           contractorLicenseStatus: r.contractor_license_status,
@@ -201,7 +202,12 @@ export function createOracleData(opts: {
               a.propertyId.localeCompare(b.propertyId),
         );
       const permitGaps = [
-        ...new Set([...(aged?.uncovered ?? []), ...(open?.uncovered ?? [])].map((u) => u.name)),
+        ...new Set(
+          [...(aged?.uncovered ?? []), ...(open?.uncovered ?? [])].map((u) =>
+            // A partly crawled city: only its unsearched parcels lack permit data.
+            u.status === "partial" ? `${u.name} (parcels not yet searched)` : u.name,
+          ),
+        ),
       ];
       const capped: SearchResult["capped"] = [];
       if ((aged?.rows.length ?? 0) >= ROW_LIMIT) capped.push("aged_roofs");

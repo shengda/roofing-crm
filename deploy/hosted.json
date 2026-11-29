@@ -1,8 +1,8 @@
 {
   "oracleUrl": "https://jbahdp5wn5czd3bj2trxjjz6ha0tfyzg.lambda-url.us-east-2.on.aws",
   "oracleMcpUrl": "https://jbahdp5wn5czd3bj2trxjjz6ha0tfyzg.lambda-url.us-east-2.on.aws/mcp",
-  "oracleManifestCid": "bafkreiaw4jf6xzwtgpcfadnu7vbwpwpshbv7qz2hflapksf5m4rzl4dsby",
-  "oracleCommit": "7697944dbb0594c9d94bc0a2452794a9ca360bdb",
+  "oracleManifestCid": "bafkreibamqionb5axzazrhvpz5nhaaspwn3cpk657ig4ckevlxjohuwvpu",
+  "oracleCommit": "72f9061f1d8d3cd23f187988b4f55aaf2c2b9ebe",
   "anthropicKeyParam": "/roofing/anthropic-key",
   "agentModel": "claude-sonnet-5-5",
   "agentDailyTokens": 4000000,

@@ -10,7 +10,7 @@ export function openFor(days: number | null | undefined): string {
   return m >= 1 ? `open ${m} month${m === 1 ? "" : "s"}` : `open ${days} day${days === 1 ? "" : "s"}`;
 }
 
-/** "Long-open" badge and map ring: the shared LONG_OPEN_YEARS (7; see its note). */
+/** "Long-open" badge and map ring: the shared LONG_OPEN_YEARS (5; see its note). */
 export { LONG_OPEN_YEARS };
 export const isLongOpen = (days: number | null | undefined) => (years(days) ?? 0) >= LONG_OPEN_YEARS;
 

@@ -46,13 +46,13 @@ test("1. opens on Broward County, sets the center (GPS or city search) and a 5-m
       timeout: 20_000,
     });
     await expect(page.getByTestId("center-label")).toContainText("Broward County center");
-    await page.getByLabel("City or place").fill("Fort Lauderdale");
+    await page.getByLabel("City or place").fill("Pembroke Pines");
     await page.getByRole("button", { name: "Go", exact: true }).click();
-    await expect(page.getByTestId("center-label")).toContainText(/Center: Fort Lauderdale/i);
+    await expect(page.getByTestId("center-label")).toContainText(/Center: Pembroke Pines/i);
   } else {
     await expect(page.locator(".maplibregl-canvas")).toBeVisible();
     await page.getByRole("button", { name: "Use my location" }).click();
-    await expect(page.getByTestId("center-label")).toContainText("your location (26.1224, -80.1373)");
+    await expect(page.getByTestId("center-label")).toContainText("your location (26.0147, -80.3402)");
   }
   await page.getByLabel("Radius in miles").fill("5");
   await expect(page.getByTestId("radius-value")).toHaveText("5 mi");
@@ -126,7 +126,7 @@ test("4. the agent answers a roofing question with results on the map, then a 'n
   const panel = page.getByRole("region", { name: "Ask about roofing opportunities" });
   await panel
     .getByLabel("Question")
-    .fill("open roofing permits older than five years within five miles of Fort Lauderdale");
+    .fill("open roofing permits older than five years within five miles of Pembroke Pines");
   await panel.getByRole("button", { name: "Ask" }).click();
   const answer = panel.locator(".answer").last();
   await expect(answer).toBeVisible({ timeout: 120_000 });
@@ -134,13 +134,13 @@ test("4. the agent answers a roofing question with results on the map, then a 'n
   await answer.locator("summary").click();
   await expect(answer).toContainText("find_open_roof_permits");
   await answer.getByRole("button", { name: /Show \d+ results? on map/ }).click();
-  await expect(page.getByTestId("center-label")).toContainText(/FORT LAUDERDALE|agent answer/i);
+  await expect(page.getByTestId("center-label")).toContainText(/PEMBROKE PINES|agent answer/i);
 
   await panel.getByLabel("Question").fill("which of those near that area have a roof older than 50 years?");
   await panel.getByRole("button", { name: "Ask" }).click();
   await expect(panel.locator(".answer")).toHaveCount(2, { timeout: 120_000 });
   await expect(panel.locator(".answer").last()).toContainText(
-    /Reused the previous search area|FORT LAUDERDALE/i,
+    /Reused the previous search area|PEMBROKE PINES/i,
   );
 });
 
@@ -152,8 +152,8 @@ test("5. filters by roof age, permit open years and radius, on candidates and on
   await page.locator("#map-roof").fill("90");
   await expect.poll(async () => Math.min(...(await roofAges()))).toBeGreaterThanOrEqual(90);
   await page.getByLabel("Open roofing permits").check();
-  // Open years: with only the permit layer, every permit shown has been open 7+ years. (Every
-  // open Fort Lauderdale permit is 5+ years old: its permit layer stops in January 2021.)
+  // Open years: with only the permit layer, every permit shown has been open 7+ years. (Fort
+  // Lauderdale's open time stops at its 2021-01-05 snapshot; these are current Tyler permits.)
   await page.getByLabel("Aged roofs").uncheck();
   const allPermits = await count();
   await page.locator("#map-open").fill("7");
@@ -178,11 +178,11 @@ test("5. filters by roof age, permit open years and radius, on candidates and on
   await page.getByLabel("Longitude").fill("-79.8");
   await page.getByRole("button", { name: "Set center" }).click();
   await expect(page.getByTestId("outside-coverage")).toContainText("Outside Broward coverage");
-  await page.getByLabel("City or place").fill("Fort Lauderdale");
+  await page.getByLabel("City or place").fill("Pembroke Pines");
   await page.getByRole("button", { name: "Go", exact: true }).click();
   await expect(page.getByTestId("outside-coverage")).toHaveCount(0);
 
-  // Leads page: seeds (8+ year permits, 60+ year roofs) and the two converted leads.
+  // Leads page: seeds (Pembroke Pines re-roof permits issued and open 5+ years) and the two converted leads.
   await page
     .getByRole("link", { name: /^Leads/ })
     .first()
@@ -193,11 +193,10 @@ test("5. filters by roof age, permit open years and radius, on candidates and on
   await page.locator("#leads-roof").fill("200");
   await expect.poll(leads).toBe(0);
   await page.locator("#leads-roof").fill("0");
-  // The seeded leads and the two converted ones are the longest-open permits (8+ years; Fort
-  // Lauderdale's layer ends in January 2021, so none reaches 9).
-  await page.locator("#leads-open").fill("8");
-  await expect.poll(leads).toBeGreaterThanOrEqual(1);
-  await page.locator("#leads-open").fill("9");
+  // The seeded leads have permits open 5–6 years; the converted ones are the longest open.
+  await page.locator("#leads-open").fill("5");
+  await expect.poll(leads).toBeGreaterThanOrEqual(3);
+  await page.locator("#leads-open").fill("30");
   await expect.poll(leads).toBeLessThan(all);
   await page.locator("#leads-open").fill("0");
   await expect.poll(leads).toBe(all);

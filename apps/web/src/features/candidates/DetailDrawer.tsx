@@ -34,7 +34,13 @@ function PermitCard({ p }: { p: PermitSummary }) {
       <div>
         <strong>{p.permit_number ?? p.permit_key}</strong> · {p.status}
         {p.raw_status && p.raw_status !== p.status ? <span className="muted"> ({p.raw_status})</span> : null}
-        {p.status === "open" ? <span> · {openFor(p.open_days)}</span> : null}
+        {p.status === "open" ? (
+          <span>
+            {" "}
+            · {openFor(p.open_days)}
+            {d?.status_as_of ? <span className="muted"> as of {d.status_as_of}</span> : null}
+          </span>
+        ) : null}
       </div>
       <div className="muted">
         {p.description ?? p.permit_type ?? "roofing"} ·{" "}
@@ -147,7 +153,7 @@ export function DetailDrawer({ propertyId, onClose }: { propertyId: string; onCl
             <p className="muted">
               {p.permit_jurisdiction_covered
                 ? "No roofing permits on record."
-                : "No permit data for this jurisdiction in this run."}
+                : "No permit data for this property in this run (its city was not searched, or not yet this parcel)."}
             </p>
           )}
           <h3>Provenance</h3>

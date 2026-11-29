@@ -19,6 +19,11 @@ export const PROJECT_TAG = "roofing-crm";
 export const METRICS_NAMESPACE = "RoofingCrm";
 /** The Amplify branch the web build is deployed to (deploy/deploy-web.sh). */
 export const WEB_BRANCH = "main";
+/** Concurrent agent invocations allowed (reserved concurrency; extra requests get HTTP 429). */
+export const AGENT_MAX_CONCURRENCY = 5;
+/** HTTP API stage throttle (requests per second, burst). */
+export const API_RATE_PER_SECOND = 20;
+export const API_BURST = 40;
 
 export interface CrmStackProps extends StackProps {
   /** Repo root (for Lambda bundling). */
@@ -132,6 +137,10 @@ export class CrmStack extends Stack {
       timeout: Duration.seconds(60),
       memory: 1024,
     });
+    // The agent URL is public (the demo has no sign-in), so it is capped three ways: the daily
+    // token budget, the per-IP limit in the handler, and at most this many concurrent model calls.
+    const agentFn = agent.node.defaultChild as lambda.CfnFunction;
+    agentFn.reservedConcurrentExecutions = AGENT_MAX_CONCURRENCY;
     table.grantReadWriteData(api);
     table.grantReadWriteData(agent);
     agent.addToRolePolicy(
@@ -149,6 +158,12 @@ export class CrmStack extends Stack {
 
     // No CORS: the browser reaches the API only through Amplify's same-origin /trpc proxy.
     const httpApi = new apigw.HttpApi(this, "HttpApi");
+    // Throttle the whole API at the stage (the raw execute-api URL is reachable without Amplify).
+    const stage = httpApi.defaultStage!.node.defaultChild as apigw.CfnStage;
+    stage.defaultRouteSettings = {
+      throttlingRateLimit: API_RATE_PER_SECOND,
+      throttlingBurstLimit: API_BURST,
+    };
     const integration = new HttpLambdaIntegration("ApiIntegration", api);
     httpApi.addRoutes({ path: "/trpc/{proxy+}", methods: [apigw.HttpMethod.ANY], integration });
     httpApi.addRoutes({ path: "/health", methods: [apigw.HttpMethod.GET], integration });

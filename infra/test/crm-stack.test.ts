@@ -1,7 +1,13 @@
 import { App, Tags } from "aws-cdk-lib";
 import { Match, Template } from "aws-cdk-lib/assertions";
 import { expect, test } from "vitest";
-import { CrmStack, PROJECT_TAG } from "../lib/crm-stack.ts";
+import {
+  AGENT_MAX_CONCURRENCY,
+  API_BURST,
+  API_RATE_PER_SECOND,
+  CrmStack,
+  PROJECT_TAG,
+} from "../lib/crm-stack.ts";
 
 function synth(alarmEmail?: string) {
   const app = new App();
@@ -112,5 +118,17 @@ test("stack: error, 5xx and agent-budget alarms notify SNS email; monthly budget
   t.hasResourceProperties("AWS::SNS::Subscription", { Protocol: "email", Endpoint: "ops@example.com" });
   t.hasResourceProperties("AWS::Budgets::Budget", {
     Budget: Match.objectLike({ BudgetLimit: { Amount: 5, Unit: "USD" } }),
+  });
+});
+
+test("stack: the public endpoints are throttled (API stage limits, agent concurrency cap)", () => {
+  const { t } = synth();
+  t.hasResourceProperties("AWS::ApiGatewayV2::Stage", {
+    StageName: "$default",
+    DefaultRouteSettings: { ThrottlingRateLimit: API_RATE_PER_SECOND, ThrottlingBurstLimit: API_BURST },
+  });
+  t.hasResourceProperties("AWS::Lambda::Function", {
+    Timeout: 60,
+    ReservedConcurrentExecutions: AGENT_MAX_CONCURRENCY,
   });
 });

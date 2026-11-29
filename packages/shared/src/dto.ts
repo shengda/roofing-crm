@@ -23,6 +23,8 @@ export type SearchInput = z.infer<typeof SearchInput>;
 export const OpenRoofPermit = z.object({
   permitId: z.string(),
   openDays: z.number().nullable(),
+  /** Date the status and openDays are known as of (null: older Oracle runs). */
+  statusAsOf: z.string().nullable().optional(),
   status: PermitStatus,
   contractorName: z.string().nullable(),
   /** DBPR license status of the permit's contractor (e.g. "Current,Active"), when linked. */

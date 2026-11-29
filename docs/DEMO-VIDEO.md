@@ -10,7 +10,9 @@ Site: https://main.dvy80s6giizfb.amplifyapp.com
 - Window at about 1400×900, browser zoom 100%. Close other tabs and turn notifications off.
 - Do a dry run of the agent question once, so the Lambdas are warm. It costs a few cents.
 - Decide GPS or not. If you click **Use my location**, the center becomes your real location; type
-  "Fort Lauderdale" instead to keep your location off the video.
+  "Pembroke Pines" instead to keep your location off the video. The demo is centered on Pembroke
+  Pines because its permit statuses are current, so it has real long-open permits with named
+  contractors.
 - Have the repository open in a second tab, on the README, for the closing shot.
 
 ## 0. Opening (15 s)
@@ -24,28 +26,30 @@ leads. Everything you'll see is the hosted version on AWS."
 **Load the page. Point at the banner at the top.**
 
 "It opens centered on Broward County. The banner names the exact data run the CRM reads, by its
-IPFS manifest CID: 766,044 properties. It also states this run's limits up front: there are no BBB
-grades, because BBB blocked automated access, and Fort Lauderdale's permit statuses are as of
-January 2021."
+IPFS manifest CID: 766,044 properties. It also states this run's limits up front. There are no BBB
+grades, because BBB needs an API key. Permits cover Fort Lauderdale as of 2021-01-05, Weston, and
+part of five more cities. Their portals answer one parcel at a time, so a full crawl would take
+four to five days."
 
 ## 2. Set the center and radius (30 s)
 
-**Type `Fort Lauderdale` → Go. Set the radius to 5.**
+**Type `Pembroke Pines` → Go. Set the radius to 5.**
 
-"I can use GPS, click the map to drop a pin, or search a city. I'll center on Fort Lauderdale with
+"I can use GPS, click the map to drop a pin, or search a city. I'll center on Pembroke Pines with
 a 5-mile radius."
 
 Optional, 10 s: **Latitude 26.1, Longitude -79.8 → Set center**, show "Outside Broward coverage",
-then search Fort Lauderdale again. "A pin outside the county is refused rather than showing empty
+then search Pembroke Pines again. "A pin outside the county is refused rather than showing empty
 results."
 
 ## 3. Aged roofs above a threshold (45 s)
 
 **Untick Open roofing permits. Point at the map, then the capped notice.**
 
-"These are roofs at least 15 years old within 5 miles, colored by age. About 105,000 qualify. The
+"These are roofs at least 15 years old within 5 miles, colored by age. About 86,000 qualify. The
 list shows 2,000 spread across the whole circle, the oldest in each part of it, and it tells me the
-total."
+total. The note above the list names the areas inside the circle that have no permit data yet,
+like the parcels of Pembroke Pines and Miramar that weren't searched in this run."
 
 **Change Roof age ≥ to 60, then 90.**
 
@@ -58,18 +62,19 @@ from a roofing permit or falls back to the year built."
 
 **Tick Open roofing permits, untick Aged roofs. Set Permit open ≥ 7.**
 
-"Now open roofing permits, longest open first. Permits open seven years or more are larger with a
-dark ring and a Long-open badge. With open at least 7 years, only the oldest remain. Every
-permit row also shows that property's roof age."
+"Now open roofing permits, longest open first. These statuses are current, from the city's permit
+portal. Permits open five years or more are larger with a dark ring and a Long-open badge. With
+open at least 7 years, only the oldest remain. Every permit row also shows that property's roof
+age, and roofs under 10 years old, likely already replaced, go last."
 
 **Set Permit open back to 0 and tick Aged roofs again.**
 
 ## 5. Property and permit detail (40 s)
 
-**Click a permit candidate with a named contractor** (for example one showing R N PALMER ROOFING).
+**Click a permit candidate with a named contractor** (for example 18241 NW 19 ST, ABC ROOFING CORP.).
 
 "The detail shows roof age and its basis, then each permit: status, issue date, how long it's been
-open, the contractor and their state license. The BBB field says 'No BBB data', which is honest
+open and as of which date, the contractor and their state license. The BBB field says 'No BBB data', which is honest
 for this run. Each fact links back to its source: the appraiser record, the permit source and the
 IPFS record."
 
@@ -86,7 +91,7 @@ IPFS record."
 ## 7. Ask the agent (75 s)
 
 **In Ask the lead assistant, type and send:**
-`Which roofing permits within 5 miles of Fort Lauderdale have been open more than 5 years on a roof older than 50 years?`
+`Which roofing permits within 5 miles of Pembroke Pines have been open more than 5 years on a roof older than 30 years?`
 
 "The assistant answers in plain language using the same Oracle tools." **Wait for the answer.**
 
@@ -101,9 +106,10 @@ Optional follow-up: `Which of those have a named contractor?` It reuses the same
 
 **Click Leads in the sidebar.**
 
-"The Leads page has the seeded leads plus the two I just created."
+"The Leads page has the seeded leads, Pembroke Pines homes with re-roof permits open five or six
+years, plus the two I just created."
 
-**Set Roof age ≥ 60, then clear it. Set Permit open ≥ 8, then clear it. Tick Within, set 1 mile.**
+**Set Roof age ≥ 30, then clear it. Set Permit open ≥ 5, then clear it. Tick Within, set 1 mile.**
 
 "I can filter by roof age, by permit open duration and status, and by distance from the map
 center."
