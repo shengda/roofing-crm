@@ -60,7 +60,7 @@ The UI should present property and permit details, including contractor informat
 ### Review it in five minutes
 
 1. **Watch the demo video:**
-   [crm-demo.mov](https://drive.google.com/file/d/1ZK21als5zp0HEr8Z7B8wLdpp7Je7qzk-/view?usp=drive_link).
+   [crm-demo.mov](https://drive.google.com/file/d/1486q1awBFZbn0G4CJ3n7wbnSv5xfpCtP/view?usp=drive_link).
 2. **Open the hosted app:** https://main.dvy80s6giizfb.amplifyapp.com. There's no sign-in; each
    browser gets its own workspace, with three seeded leads (Pembroke Pines homes with re-roof
    permits open 5–6 years).
