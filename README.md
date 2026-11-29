@@ -54,7 +54,7 @@ The UI should present property and permit details, including contractor informat
 
 > **Hosted:** https://main.dvy80s6giizfb.amplifyapp.com — public; every browser gets its own demo
 > workspace with seeded leads (no sign-in). It reads the hosted Oracle
-> (https://jbahdp5wn5czd3bj2trxjjz6ha0tfyzg.lambda-url.us-east-2.on.aws/) on run 2.
+> (https://jbahdp5wn5czd3bj2trxjjz6ha0tfyzg.lambda-url.us-east-2.on.aws/) on run 3.
 > Deployment: [`deploy/README.md`](deploy/README.md).
 
 ### Review it in five minutes
@@ -62,13 +62,15 @@ The UI should present property and permit details, including contractor informat
 1. **Watch the demo video:**
    [crm-demo.mov](https://drive.google.com/file/d/1ZK21als5zp0HEr8Z7B8wLdpp7Je7qzk-/view?usp=drive_link).
 2. **Open the hosted app:** https://main.dvy80s6giizfb.amplifyapp.com. There's no sign-in; each
-   browser gets its own workspace, with three seeded leads.
+   browser gets its own workspace, with three seeded leads (Pembroke Pines homes with re-roof
+   permits open 5–6 years).
 3. **Follow the demo script:** [`docs/DEMO.md`](docs/DEMO.md) walks every README demo step.
-   - **Search:** search `Fort Lauderdale` and set the radius to 5. Untick **Open roofing permits**
-     to see aged roofs, then tick it again for long-open permits.
+   - **Search:** search `Pembroke Pines` and set the radius to 5. Untick **Open roofing permits**
+     to see aged roofs, then tick it again and untick **Aged roofs** for long-open permits. Pembroke
+     Pines' permit statuses are current. Fort Lauderdale's are as of 2021-01-05, so none is long-open.
    - **Detail and leads:** click an address for detail, tick two rows, then **Convert to leads**.
    - **Agent:** ask the assistant, for example "open roofing permits older than five years within
-     five miles of Fort Lauderdale".
+     five miles of Pembroke Pines".
    - **Leads page:** filter by roof age, permit open years and distance.
 
 A map-based lead CRM for **Broward County, FL**, reading one published, immutable data run from the
